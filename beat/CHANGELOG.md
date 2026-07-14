@@ -28,3 +28,9 @@
 ## 0.2.0
 
 - Auto-discover WLED lamps from HA's own WLED integration (homeassistant_api) — no manual IP config, DHCP-resilient (integration tracks lamps by MAC). lamps_config now optional (override only).
+
+## 0.3.0
+
+- **Live control from Home Assistant** — the MQTT bridge now also publishes three `select` entities (Action, Couleur temps fort, Couleur autres temps) alongside the Beat sync switch. Changing any of them rebuilds the engine `beat:` command and, if the switch is on, re-issues it live — the new action/colours take effect on the next beat with **no add-on restart**. State is persisted to `/data` so live edits survive a restart.
+- Default action is now `flash` with `colors: rouge,bleu` — with the downbeat accent on, that flashes **blue on the strong beat, red on the others** out of the box.
+- Pairs with the `openlamp-beat-card` Lovelace card (a colour-swatch control panel).
