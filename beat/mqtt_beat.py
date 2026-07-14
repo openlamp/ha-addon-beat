@@ -56,7 +56,10 @@ def _engine(cmd: str) -> bool:
         return False
 
 
-def on_connect(client, _userdata, _flags, _reason, _props=None):
+def on_connect(client, _userdata, _flags, reason, _props=None):
+    if getattr(reason, "is_failure", False) or (isinstance(reason, int) and reason != 0):
+        print(f"[beat] MQTT connect refused (reason={reason})", flush=True)
+        return
     disco = {
         "name": "Beat sync",
         "unique_id": OBJ,

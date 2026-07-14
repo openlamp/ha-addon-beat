@@ -1,6 +1,10 @@
-#!/usr/bin/env bash
-# Plain bash (no bashio/with-contenv shebang dependency): reads options straight from
-# /data/options.json and MQTT creds from the Supervisor API, so it always runs and logs.
+#!/usr/bin/with-contenv bash
+# with-contenv (NOT bashio — bashio isn't in the debian base image, which is why the
+# bashio shebang produced zero output): it injects the add-on container environment,
+# crucially SUPERVISOR_TOKEN, which we need to fetch the MQTT broker credentials.
+# Everything else is plain bash: options from /data/options.json, MQTT creds from the
+# Supervisor API. Without with-contenv, SUPERVISOR_TOKEN is unset → MQTT connects with
+# null auth → Mosquitto rejects ("not authorised") → the switch never registers.
 set -uo pipefail
 echo "[openlamp-beat] run.sh starting"
 
