@@ -24,3 +24,7 @@
 ## 0.1.5
 
 - Fix MQTT auth: shebang back to with-contenv bash (was env bash) so SUPERVISOR_TOKEN is injected — without it the MQTT creds were null and Mosquitto rejected the client ("not authorised"), which was the reconnect loop. on_connect now honours the reason code.
+
+## 0.2.0
+
+- Auto-discover WLED lamps from HA's own WLED integration (homeassistant_api) — no manual IP config, DHCP-resilient (integration tracks lamps by MAC). lamps_config now optional (override only).

@@ -12,14 +12,49 @@ CONFIG_DIR=/data/openlamp
 mkdir -p "${CONFIG_DIR}"
 cp -f /opt/openlamp-engine/lamp.py "${CONFIG_DIR}/lamp.py" || echo "[openlamp-beat] WARN: cp lamp.py failed"
 
-# Generate the engine's lamp config (tuya-lamps.json) from the add-on options.
+# Build the engine's lamp config (tuya-lamps.json). If lamps_config is set it's used
+# verbatim (manual override); otherwise the lamps are AUTO-DISCOVERED from Home
+# Assistant's own WLED integration via the core API — each WLED lamp is a light.* entity
+# paired with an IP sensor. The integration tracks the lamp by MAC, so the IP stays
+# current across DHCP leases: one source of truth, no manual config.
 python3 <<'PY'
-import json
-o = json.load(open("/data/options.json"))
-lamps = o.get("lamps_config", [])
+import json, os, re, urllib.request
+opts = json.load(open("/data/options.json"))
+lamps = opts.get("lamps_config") or []
+if not lamps:
+    tok = os.environ.get("SUPERVISOR_TOKEN")
+    if not tok:
+        print("[openlamp-beat] no SUPERVISOR_TOKEN — cannot auto-discover WLED lamps")
+    else:
+        try:
+            req = urllib.request.Request(
+                "http://supervisor/core/api/states",
+                headers={"Authorization": "Bearer " + tok})
+            states = json.loads(urllib.request.urlopen(req, timeout=10).read())
+            lights = {s["entity_id"].split(".", 1)[1]: s
+                      for s in states if s["entity_id"].startswith("light.")}
+            for s in states:
+                eid = s["entity_id"]
+                if not eid.startswith("sensor."):
+                    continue
+                if not re.match(r"^\d{1,3}(\.\d{1,3}){3}$", s.get("state") or ""):
+                    continue
+                obj = eid.split(".", 1)[1]
+                for suf in ("_ip", "_adresse_ip", "_ip_address"):
+                    if obj.endswith(suf) and obj[:-len(suf)] in lights:
+                        light = lights[obj[:-len(suf)]]
+                        lamps.append({
+                            "name": light["attributes"].get("friendly_name") or obj[:-len(suf)].upper(),
+                            "type": "wled",
+                            "host": s["state"]})
+                        break
+            print("[openlamp-beat] auto-discovered %d WLED lamp(s) from HA: %s" % (
+                len(lamps), ", ".join("%s@%s" % (l["name"], l["host"]) for l in lamps)))
+        except Exception as e:
+            print("[openlamp-beat] WLED auto-discovery failed:", e)
 json.dump({"lamps": lamps, "state": {"color": "bleu"}},
           open("/data/openlamp/tuya-lamps.json", "w"), indent=2)
-print("[openlamp-beat] wrote tuya-lamps.json:", len(lamps), "lamp(s)")
+print("[openlamp-beat] wrote tuya-lamps.json: %d lamp(s)" % len(lamps))
 PY
 export OPENLAMP_LAMPS_DIR="${CONFIG_DIR}"
 
