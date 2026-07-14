@@ -87,14 +87,24 @@ def on_message(client, _userdata, msg):
     client.publish(STATE_T, "ON" if (want_on and ok) else "OFF", retain=True)
 
 
+def on_disconnect(_client, _userdata, _flags, reason, _props=None):
+    # Log WHY the broker dropped us — a tight connect/disconnect loop usually means a
+    # client-id collision (rc 7) or auth issue. Helps diagnose without more round-trips.
+    print(f"[beat] MQTT disconnected (reason={reason})", flush=True)
+
+
 def main():
-    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="openlamp-beat")
+    # No fixed client_id: a hard-coded id collides with a lingering session from a previous
+    # start, and the broker then ping-pong-disconnects the two → a tight reconnect loop that
+    # prevents the discovery switch from registering. A generated id avoids that entirely.
+    client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2)
     user, pw = os.environ.get("MQTT_USER"), os.environ.get("MQTT_PASS")
     if user:
         client.username_pw_set(user, pw)
     client.will_set(AVAIL_T, "offline", retain=True)
     client.on_connect = on_connect
     client.on_message = on_message
+    client.on_disconnect = on_disconnect
     client.connect(os.environ.get("MQTT_HOST", "core-mosquitto"),
                    int(os.environ.get("MQTT_PORT", "1883")), keepalive=60)
     client.loop_forever()

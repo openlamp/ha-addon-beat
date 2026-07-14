@@ -16,3 +16,7 @@
 ## 0.1.3
 
 - run.sh rewritten in plain bash (no bashio/with-contenv shebang dependency): the container was exiting with zero output. Reads options from /data/options.json, MQTT creds from the Supervisor API.
+
+## 0.1.4
+
+- Fix MQTT reconnect loop: drop the fixed client_id (collision with a lingering session ping-pongs the broker), let paho generate one. Add on_disconnect logging.
