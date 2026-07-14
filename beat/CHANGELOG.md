@@ -20,3 +20,7 @@
 ## 0.1.4
 
 - Fix MQTT reconnect loop: drop the fixed client_id (collision with a lingering session ping-pongs the broker), let paho generate one. Add on_disconnect logging.
+
+## 0.1.5
+
+- Fix MQTT auth: shebang back to with-contenv bash (was env bash) so SUPERVISOR_TOKEN is injected — without it the MQTT creds were null and Mosquitto rejected the client ("not authorised"), which was the reconnect loop. on_connect now honours the reason code.
