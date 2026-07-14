@@ -1,7 +1,7 @@
 # Home Assistant add-on manifest. The Supervisor reads this to build/run the
 # container and render its UI (options, permissions, start/stop, logs).
 name: OpenLamp Beat
-version: "0.1.5"
+version: "0.2.0"
 slug: openlamp_beat
 description: >-
   Flash your WLED lamps on the beat of an Ableton Link (or MIDI-clock) session —
@@ -15,6 +15,10 @@ init: false
 # Ableton Link discovers peers over UDP multicast on the LAN — the container must
 # share the host network to see the session on the music rig.
 host_network: true
+# Read the HA state machine (core API) to auto-discover the WLED lamps from HA's own
+# WLED integration — no manual IP config, and DHCP-resilient (the integration tracks
+# each lamp by MAC).
+homeassistant_api: true
 startup: services
 boot: manual
 # Uses Home Assistant's MQTT broker (Mosquitto add-on) to publish the switch entity
@@ -27,10 +31,8 @@ options:
   colors: rouge
   sub: 1
   lamps: ""
-  lamps_config:
-    - name: L1
-      type: wled
-      host: 192.168.1.86
+  # Leave empty to auto-discover from HA's WLED integration; fill only to override.
+  lamps_config: []
   log_level: info
 schema:
   source: list(link|midi)
