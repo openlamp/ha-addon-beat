@@ -1,7 +1,7 @@
 # Home Assistant add-on manifest. The Supervisor reads this to build/run the
 # container and render its UI (options, permissions, start/stop, logs).
 name: OpenLamp Beat
-version: "0.2.0"
+version: "0.3.0"
 slug: openlamp_beat
 description: >-
   Flash your WLED lamps on the beat of an Ableton Link (or MIDI-clock) session —
@@ -27,8 +27,11 @@ services:
   - mqtt:need
 options:
   source: link
-  action: pulse
-  colors: rouge
+  # Initial values only — action + colours are live-controllable from Home Assistant
+  # (select entities published via MQTT discovery); changing them there takes effect on
+  # the next beat with no add-on restart. These seed the first boot / a fresh install.
+  action: flash
+  colors: rouge,bleu
   sub: 1
   lamps: ""
   # Leave empty to auto-discover from HA's WLED integration; fill only to override.

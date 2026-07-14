@@ -8,11 +8,31 @@ The add-on runs, in one container:
 
 1. the **OpenLamp engine** (holds the WLED connections, local API on `127.0.0.1:8377`),
 2. **beatsync** (openlamp-midi) — follows the external tempo and flashes on the beat,
-3. an **MQTT bridge** that publishes a `switch.beat_sync` into Home Assistant.
+3. an **MQTT bridge** that publishes a control surface into Home Assistant.
 
-Turning the switch **on** sends `beat:<source>:<action>` to the engine, which starts
-beatsync; **off** sends `beat:off`. beatsync learns the round-trip latency so the flash
-lands *on* the beat, and (under Ableton Link) accents the downbeat exactly.
+Turning the switch **on** sends `beat:<source>:<action>:<offbeat,downbeat>` to the engine,
+which starts beatsync; **off** sends `beat:off`. beatsync learns the round-trip latency so
+the flash lands *on* the beat, and (under Ableton Link) accents the downbeat exactly.
+
+## Live control (no restart)
+
+The bridge publishes four entities under one **OpenLamp Beat** device:
+
+| Entity | Type | What it does |
+|---|---|---|
+| **Beat sync** | switch | Start / stop the beat follow |
+| **Action** | select | `pulse` (brightness only) · `flash` (one colour, downbeat accented) · `cycle` (advance through both colours) |
+| **Couleur temps fort** | select | Colour flashed on the **downbeat** (beat 1 of the bar) |
+| **Couleur autres temps** | select | Colour flashed on the **off-beats** |
+
+Change any of them and — if the switch is on — the engine relaunches beatsync with the
+new parameters on the next beat. No add-on restart, no options edit. Live edits are saved
+to `/data`, so they survive a restart. The prettiest way to drive these is the
+**`openlamp-beat-card`** Lovelace card (a colour-swatch panel).
+
+Under `flash`, the two colours map via the downbeat accent: **off-beats = Couleur autres
+temps**, **downbeat = Couleur temps fort**. Default `flash` + red/blue = blue on the
+strong beat, red on the rest.
 
 ## Prerequisites
 
@@ -25,10 +45,13 @@ lands *on* the beat, and (under Ableton Link) accents the downbeat exactly.
 
 ## Configuration
 
+These are **initial values** — `action` and `colors` are live-controllable from Home
+Assistant (see *Live control* above); the options below just seed the first boot.
+
 ```yaml
 source: link          # link (Ableton Link) | midi (MIDI clock)
-action: pulse         # pulse | flash | cycle
-colors: rouge         # colour name(s) for flash/cycle (comma-separated)
+action: flash         # pulse | flash | cycle  (also a live HA select)
+colors: rouge,bleu    # off-beat,downbeat colour names (also live HA selects)
 sub: 1                # subdivision: 1 = on each beat, 2 = eighths, 4 = sixteenths
 lamps: ""             # comma-separated lamp names to target (empty = all)
 lamps_config:         # your WLED lamps (name + host); host = IP or mDNS name
