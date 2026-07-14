@@ -12,3 +12,7 @@
 ## 0.1.2
 
 - Fix run.sh: stdin/heredoc conflict corrupted the lamp config gen (container exited on start). Read options from /data via a quoted heredoc; add an early startup log.
+
+## 0.1.3
+
+- run.sh rewritten in plain bash (no bashio/with-contenv shebang dependency): the container was exiting with zero output. Reads options from /data/options.json, MQTT creds from the Supervisor API.
