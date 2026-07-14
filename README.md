@@ -31,6 +31,5 @@ after), with a downbeat accent. It runs the [OpenLamp engine](https://github.com
 > ⚠️ **Alpha.** The engine + beatsync run headless in the container; the first build
 > compiles `aalink` (native Ableton Link) for your architecture. See [beat/DOCS.md](beat/DOCS.md).
 
-Part of the **[OpenLamp](https://github.com/openlamp)** family (engine · lumideck ·
-midi · wled-assets-card). Not affiliated with WLED, Home Assistant or Ableton — it
+Part of the **[OpenLamp](https://github.com/openlamp)** family (engine · midi · wled-assets-card). Not affiliated with WLED, Home Assistant or Ableton — it
 interoperates via each project's public interface. MIT.
