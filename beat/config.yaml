@@ -1,7 +1,7 @@
 # Home Assistant add-on manifest. The Supervisor reads this to build/run the
 # container and render its UI (options, permissions, start/stop, logs).
 name: OpenLamp Beat
-version: "0.1.0"
+version: "0.1.1"
 slug: openlamp_beat
 description: >-
   Flash your WLED lamps on the beat of an Ableton Link (or MIDI-clock) session —

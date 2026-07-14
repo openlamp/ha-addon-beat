@@ -7,11 +7,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 # beatsync + Ableton Link (aalink), the MQTT shim's client, and tinytuya (the engine
-# imports it even when only WLED lamps are used). --break-system-packages: the HA base
-# image ships a PEP-668 "externally managed" Python; we own this container, so it's fine.
+# imports it even when only WLED lamps are used). openlamp-midi is installed from git,
+# not PyPI: the published PyPI release lags the repo (Link support lives on HEAD), so
+# pinning a PyPI version fails to resolve. --break-system-packages: the HA base image
+# ships a PEP-668 "externally managed" Python; we own this container, so it's fine.
 RUN pip3 install --no-cache-dir --break-system-packages \
-      "openlamp-midi[link]>=0.2" \
-      paho-mqtt>=2.0 \
+      "openlamp-midi[link] @ git+https://github.com/openlamp/midi" \
+      "paho-mqtt>=2.0" \
       "tinytuya>=1.13"
 
 # The engine (engine.py + lamp.py) is a script-style repo, not a pip module — vendor it.
