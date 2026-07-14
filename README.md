@@ -33,4 +33,4 @@ after), with a downbeat accent. It runs the [OpenLamp engine](https://github.com
 
 Part of the **[OpenLamp](https://github.com/openlamp)** family (engine · lumideck ·
 midi · wled-assets-card). Not affiliated with WLED, Home Assistant or Ableton — it
-interoperates via each project's public interface. EUPL-1.2.
+interoperates via each project's public interface. MIT.
