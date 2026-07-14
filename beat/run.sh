@@ -1,57 +1,67 @@
-#!/usr/bin/with-contenv bashio
-# shellcheck shell=bash
-set -e
-
-bashio::log.info "OpenLamp Beat starting…"
+#!/usr/bin/env bash
+# Plain bash (no bashio/with-contenv shebang dependency): reads options straight from
+# /data/options.json and MQTT creds from the Supervisor API, so it always runs and logs.
+set -uo pipefail
+echo "[openlamp-beat] run.sh starting"
 
 CONFIG_DIR=/data/openlamp
 mkdir -p "${CONFIG_DIR}"
+cp -f /opt/openlamp-engine/lamp.py "${CONFIG_DIR}/lamp.py" || echo "[openlamp-beat] WARN: cp lamp.py failed"
 
-# The engine loads lamp.py + tuya-lamps.json from OPENLAMP_LAMPS_DIR. Vendor lamp.py
-# there and generate tuya-lamps.json from the add-on options (schema per engine.py:
-# WLED lamp = {"name","type":"wled","host":"<ip-or-host>"}).
-cp -f /opt/openlamp-engine/lamp.py "${CONFIG_DIR}/lamp.py"
-
-bashio::config 'lamps_config' > /tmp/lamps_config.json
-export CONFIG_DIR
+# Generate the engine's lamp config (tuya-lamps.json) from the add-on options.
 python3 <<'PY'
-import json, os
-lamps = json.load(open("/tmp/lamps_config.json"))
+import json
+o = json.load(open("/data/options.json"))
+lamps = o.get("lamps_config", [])
 json.dump({"lamps": lamps, "state": {"color": "bleu"}},
-          open(os.path.join(os.environ["CONFIG_DIR"], "tuya-lamps.json"), "w"), indent=2)
-print("wrote tuya-lamps.json with %d lamp(s)" % len(lamps))
+          open("/data/openlamp/tuya-lamps.json", "w"), indent=2)
+print("[openlamp-beat] wrote tuya-lamps.json:", len(lamps), "lamp(s)")
 PY
 export OPENLAMP_LAMPS_DIR="${CONFIG_DIR}"
 
-bashio::log.info "Starting OpenLamp engine (headless, local API :8377)…"
+echo "[openlamp-beat] starting OpenLamp engine (headless, :8377)…"
 python3 /opt/openlamp-engine/daemon.py &
 ENGINE_PID=$!
-
-# Wait for the engine's local API (don't die if it's slow — the shim still comes up).
 for _ in $(seq 1 30); do
   if curl -sf http://127.0.0.1:8377/status >/dev/null 2>&1; then
-    bashio::log.info "Engine up."
-    break
+    echo "[openlamp-beat] engine up"; break
   fi
   sleep 1
 done
 
-# MQTT broker credentials from Home Assistant's Mosquitto add-on (services: mqtt:need).
-export MQTT_HOST="$(bashio::services mqtt 'host')"
-export MQTT_PORT="$(bashio::services mqtt 'port')"
-export MQTT_USER="$(bashio::services mqtt 'username')"
-export MQTT_PASS="$(bashio::services mqtt 'password')"
+# Beat parameters from options.
+eval "$(python3 <<'PY'
+import json
+o = json.load(open("/data/options.json"))
+g = lambda k, d="": ("" if o.get(k, d) is None else str(o.get(k, d)))
+print("export BEAT_SOURCE=%r" % g("source", "link"))
+print("export BEAT_ACTION=%r" % g("action", "pulse"))
+print("export BEAT_COLORS=%r" % g("colors", ""))
+print("export BEAT_SUB=%r" % g("sub", "1"))
+print("export BEAT_LAMPS=%r" % g("lamps", ""))
+PY
+)"
+export DISCOVERY_PREFIX=homeassistant
 
-# Beat parameters (sent to the engine's beat: command when the switch turns ON).
-export BEAT_SOURCE="$(bashio::config 'source')"
-export BEAT_ACTION="$(bashio::config 'action')"
-export BEAT_COLORS="$(bashio::config 'colors')"
-export BEAT_SUB="$(bashio::config 'sub')"
-export BEAT_LAMPS="$(bashio::config 'lamps')"
-export DISCOVERY_PREFIX="homeassistant"
+# MQTT broker creds from the Supervisor API (SUPERVISOR_TOKEN is injected into the add-on env).
+if [ -n "${SUPERVISOR_TOKEN:-}" ]; then
+  MQTT_JSON="$(curl -sf -H "Authorization: Bearer ${SUPERVISOR_TOKEN}" http://supervisor/services/mqtt || true)"
+  if [ -n "${MQTT_JSON}" ]; then
+    eval "$(python3 - "${MQTT_JSON}" <<'PY'
+import json, sys
+d = json.loads(sys.argv[1]).get("data", {})
+print("export MQTT_HOST=%r" % d.get("host", "core-mosquitto"))
+print("export MQTT_PORT=%r" % str(d.get("port", 1883)))
+print("export MQTT_USER=%r" % d.get("username", ""))
+print("export MQTT_PASS=%r" % d.get("password", ""))
+PY
+)"
+    echo "[openlamp-beat] MQTT ${MQTT_HOST}:${MQTT_PORT}"
+  fi
+fi
+export MQTT_HOST="${MQTT_HOST:-core-mosquitto}"
+export MQTT_PORT="${MQTT_PORT:-1883}"
 
-# Stop the engine if the bridge exits, so the Supervisor restarts a clean pair.
 trap 'kill "${ENGINE_PID}" 2>/dev/null || true' EXIT
-
-bashio::log.info "Starting MQTT bridge (switch: Beat sync)…"
+echo "[openlamp-beat] starting MQTT bridge (switch: Beat sync)…"
 exec python3 /opt/mqtt_beat.py
