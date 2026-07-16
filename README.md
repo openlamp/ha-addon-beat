@@ -31,5 +31,24 @@ after), with a downbeat accent. It runs the [OpenLamp engine](https://github.com
 > ⚠️ **Alpha.** The engine + beatsync run headless in the container; the first build
 > compiles `aalink` (native Ableton Link) for your architecture. See [beat/DOCS.md](beat/DOCS.md).
 
+## Ableton Link / GPL boundary
+
+OpenLamp Beat follows an Ableton Link session via **aalink** (a Python binding to the
+GPLv2 Ableton Link library). Although this add-on ships as a **single container**, the
+components inside are **separate processes** communicating only over the local HTTP API
+— the GPL combined-work stays confined to one process:
+
+- **engine** (`daemon.py`) — owns the device connections, local API on `127.0.0.1:8377`.
+  No Link/aalink code. MIT.
+- **beatsync** ([openlamp-midi](https://github.com/openlamp/midi)) — the only process
+  that imports aalink; launched on demand, reaches the engine only over the local HTTP
+  API. This is the single GPL-combined process.
+- **MQTT bridge** (`mqtt_beat.py`) — posts commands to the engine over HTTP, publishes
+  the control surface into Home Assistant via MQTT. No Link code.
+
+Co-locating them in one container does not merge them: no in-process import, no FFI, no
+linking. See the [OpenLamp architecture overview](https://github.com/openlamp/openlamp#the-family--one-repo-per-layer)
+and the [engine GPL-boundary note](https://github.com/openlamp/engine#ableton-link--gpl-boundary).
+
 Part of the **[OpenLamp](https://github.com/openlamp)** family (engine · midi · wled-assets-card). Not affiliated with WLED, Home Assistant or Ableton — it
 interoperates via each project's public interface. MIT.
