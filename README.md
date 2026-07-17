@@ -33,10 +33,10 @@ after), with a downbeat accent. It runs the [OpenLamp engine](https://github.com
 
 ## Ableton Link / GPL boundary
 
-OpenLamp Beat follows an Ableton Link session via **aalink** (a Python binding to the
-GPLv2 Ableton Link library). Although this add-on ships as a **single container**, the
-components inside are **separate processes** communicating only over the local HTTP API
-— the GPL combined-work stays confined to one process:
+OpenLamp Beat follows an Ableton Link session via **aalink** (**GPLv3**, a Python binding to
+the **Ableton Link** library, which is **GPLv2-or-later**). Although this add-on ships as a
+**single container**, the components inside are **separate processes** communicating only over
+the local HTTP API — the GPL combined-work stays confined to one process:
 
 - **engine** (`daemon.py`) — owns the device connections, local API on `127.0.0.1:8377`.
   No Link/aalink code. MIT.
@@ -49,6 +49,13 @@ components inside are **separate processes** communicating only over the local H
 Co-locating them in one container does not merge them: no in-process import, no FFI, no
 linking. See the [OpenLamp architecture overview](https://github.com/openlamp/openlamp#the-family--one-repo-per-layer)
 and the [engine GPL-boundary note](https://github.com/openlamp/engine#ableton-link--gpl-boundary).
+
+> **What the licence means here.** The beatsync process, once combined with aalink at build
+> time, is a **GPLv3** work; the engine, MQTT bridge and this add-on's own scripts stay **MIT**.
+> If you were to redistribute the built container **commercially** — bundled inside a closed,
+> proprietary product — a **commercial Ableton Link license** would additionally be required
+> (Link is dual-licensed GPL / commercial). This boundary was reviewed with the Ableton Link team
+> (July 2026), who confirmed the separation is sound.
 
 Part of the **[OpenLamp](https://github.com/openlamp)** family (engine · midi · wled-assets-card). Not affiliated with WLED, Home Assistant or Ableton — it
 interoperates via each project's public interface. MIT.
