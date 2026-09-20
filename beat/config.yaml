@@ -6,7 +6,7 @@ slug: openlamp_beat
 description: >-
   Flash your WLED lamps on the beat of an Ableton Link (or MIDI-clock) session —
   phase-accurate, latency-anticipated. Exposes a switch.beat_sync in Home Assistant.
-url: https://github.com/openlamp/ha-addon-beat
+url: https://github.com/openlamp/openlamp-addon-beat
 # arm64 = HA Yellow / Green / RPi ; amd64 = generic x86 boxes.
 arch:
   - aarch64
