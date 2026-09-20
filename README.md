@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/banner.svg" alt="OpenLamp Beat add-on" width="100%"></p>
+
 # OpenLamp Add-ons for Home Assistant
 
 A Home Assistant **add-on repository**. Add-ons are containers the Supervisor builds
@@ -40,7 +42,7 @@ the local HTTP API — the GPL combined-work stays confined to one process:
 
 - **engine** (`daemon.py`) — owns the device connections, local API on `127.0.0.1:8377`.
   No Link/aalink code. MIT.
-- **beatsync** ([openlamp-midi](https://github.com/openlamp/openlamp-lib-beatsync)) — the only process
+- **beatsync** ([openlamp-lib-beatsync](https://github.com/openlamp/openlamp-lib-beatsync)) — the only process
   that imports aalink; launched on demand, reaches the engine only over the local HTTP
   API. This is the single GPL-combined process.
 - **MQTT bridge** (`mqtt_beat.py`) — posts commands to the engine over HTTP, publishes
@@ -57,5 +59,5 @@ and the [engine GPL-boundary note](https://github.com/openlamp/openlamp-engine-p
 > (Link is dual-licensed GPL / commercial). This boundary was reviewed with the Ableton Link team
 > (July 2026), who confirmed the separation is sound.
 
-Part of the **[OpenLamp](https://github.com/openlamp)** family (engine · midi · wled-assets-card). Not affiliated with WLED, Home Assistant or Ableton — it
+Part of the **[OpenLamp](https://github.com/openlamp)** family (openlamp-engine-python · openlamp-lib-beatsync · openlamp-card-wled-assets). Not affiliated with WLED, Home Assistant or Ableton — it
 interoperates via each project's public interface. MIT.
