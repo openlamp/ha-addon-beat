@@ -12,13 +12,13 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # pinning a PyPI version fails to resolve. --break-system-packages: the HA base image
 # ships a PEP-668 "externally managed" Python; we own this container, so it's fine.
 RUN pip3 install --no-cache-dir --break-system-packages \
-      "openlamp-midi[link] @ git+https://github.com/openlamp/midi" \
+      "openlamp-midi[link] @ git+https://github.com/openlamp/openlamp-lib-beatsync" \
       "paho-mqtt>=2.0" \
       "tinytuya>=1.13"
 
 # The engine (engine.py + lamp.py) is a script-style repo, not a pip module — vendor it.
 # Pinned-ish via depth=1 on main; bump by rebuilding the add-on.
-RUN git clone --depth 1 https://github.com/openlamp/engine /opt/openlamp-engine
+RUN git clone --depth 1 https://github.com/openlamp/openlamp-engine-python /opt/openlamp-engine
 
 COPY run.sh /run.sh
 COPY mqtt_beat.py /opt/mqtt_beat.py
